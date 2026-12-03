@@ -1,0 +1,126 @@
+<div class="d-flex align-items-center justify-content-between px-4 pt-3 pb-2 border-bottom">
+  <div>
+    <h2 mat-dialog-title class="m-0 p-0 fs-5 fw-semibold">Input Ratio</h2>
+    <small class="text-muted">Set size-wise quantities separately for each Grade</small>
+  </div>
+  <button mat-icon-button type="button" (click)="close()" aria-label="Close dialog">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<mat-dialog-content class="px-4 py-3" style="max-height: 70vh;">
+  <div class="p-3 rounded-3 bg-light border mb-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm-5">
+        <mat-form-field appearance="outline" class="w-100 compact-field">
+          <mat-label>Ratio Level Preset</mat-label>
+          <mat-select [value]="selectedPresetId" (selectionChange)="onPresetChange($event.value)">
+            @for (preset of presets; track preset.id) {
+              <mat-option [value]="preset.id">{{ preset.label }}</mat-option>
+            }
+            @if (selectedPresetId === 'CUSTOM') {
+              <mat-option value="CUSTOM">Custom ({{ selectedLevels().join(' + ') }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="col-12 col-sm-7">
+        <div class="small text-muted mb-1">Or combine attributes:</div>
+        <div class="d-flex flex-wrap gap-1">
+          @for (attr of store.availableAttributes(); track attr) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              [class.btn-primary]="isAttributeActive(attr)"
+              [class.btn-outline-secondary]="!isAttributeActive(attr)"
+              (click)="toggleAttribute(attr)"
+            >
+              {{ attr }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (store.unassignedGradeCount() > 0) {
+    <div class="alert alert-warning py-2 px-3 small mb-3">
+      <strong>{{ store.unassignedGradeCount() }}</strong> cart item(s) do not have a Grade selected yet and are excluded.
+    </div>
+  }
+
+  @if (groups().length === 0) {
+    <div class="text-center py-4 text-muted">
+      <p class="mb-0">Assign a Grade (A, B, C, or D) to products in your Cart before setting ratios.</p>
+    </div>
+  } @else {
+    <mat-accordion multi>
+      @for (group of groups(); track group.key) {
+        <mat-expansion-panel [expanded]="true" class="mb-3 border shadow-none">
+          <mat-expansion-panel-header>
+            <mat-panel-title class="fw-semibold">{{ group.key }}</mat-panel-title>
+            <mat-panel-description class="justify-content-end gap-2">
+              <span class="badge text-bg-light border text-dark">{{ group.itemCount }} item(s)</span>
+              <span class="badge text-bg-secondary">{{ group.sizes.length }} sizes</span>
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+
+          <div class="d-flex flex-column gap-3 pt-2">
+            @for (row of group.rows; track row.grade) {
+              <div class="rounded-2 border overflow-hidden">
+                <div class="bg-light border-bottom d-flex align-items-center justify-content-between px-3 py-2">
+                  <span class="badge text-bg-primary">GRADE {{ row.grade }}</span>
+                  <small class="text-muted">
+                    Ratio Total: <strong>{{ rowSum(row.values) }}</strong>
+                  </small>
+                </div>
+
+                <div class="p-3">
+                  <div class="row g-2">
+                    @for (size of group.sizes; track size) {
+                      <div class="col-4 col-sm-3 col-md-2">
+                        <label class="form-label small fw-semibold text-center d-block mb-1">
+                          {{ size }}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          class="form-control form-control-sm text-center fw-semibold bg-light"
+                          [ngModel]="row.values[size]"
+                          (ngModelChange)="onValueChange(row.values, size, $event)"
+                        />
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </mat-expansion-panel>
+      }
+    </mat-accordion>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions class="px-4 py-3 border-top d-flex justify-content-between">
+  <button
+    mat-flat-button
+    type="button"
+    class="btn btn-dark"
+    [disabled]="groups().length === 0"
+    (click)="resetRatio()"
+  >
+    Reset Ratio
+  </button>
+
+  <button
+    mat-flat-button
+    color="warn"
+    type="button"
+    [disabled]="groups().length === 0"
+    (click)="setRatio()"
+  >
+    Set Ratio
+  </button>
+</mat-dialog-actions>

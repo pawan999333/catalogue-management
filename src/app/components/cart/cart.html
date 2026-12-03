@@ -1,0 +1,192 @@
+@if (store.cartCount() === 0) {
+  <div class="card border-0 shadow-sm p-5 text-center text-muted">
+    <h5 class="fw-semibold text-dark mb-1">Your Cart is Empty</h5>
+    <p class="mb-3">Select products from the Catalogue tab and add them here to configure Grade-wise ratios.</p>
+    <div>
+      <button mat-flat-button color="primary" type="button" (click)="goToCatalogue.emit()">
+        <mat-icon>storefront</mat-icon>
+        Browse Catalogue
+      </button>
+    </div>
+  </div>
+} @else {
+  <div class="card border-0 shadow-sm p-3 mb-3">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <mat-form-field appearance="outline" class="compact-field" style="min-width: 220px;">
+          <mat-label>Ratio Level</mat-label>
+          <mat-select [value]="selectedPresetId" (selectionChange)="onPresetChange($event.value)">
+            @for (preset of presets; track preset.id) {
+              <mat-option [value]="preset.id">{{ preset.label }}</mat-option>
+            }
+            @if (selectedPresetId === 'CUSTOM') {
+              <mat-option value="CUSTOM">Custom ({{ store.levels().join(' + ') }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <div class="small text-muted">
+          Grouping by: <strong class="text-dark">{{ store.levels().join(' + ') }}</strong>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <button mat-stroked-button color="warn" type="button" (click)="store.clearCart()">
+          <mat-icon>delete_sweep</mat-icon>
+          Clear Cart
+        </button>
+
+        <button mat-flat-button color="warn" type="button" (click)="openRatioDialog()">
+          <mat-icon>tune</mat-icon>
+          Input Ratio
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-8 d-flex flex-column gap-3">
+      @for (item of store.cart(); track item.product.styleCode) {
+        <div class="card border-0 shadow-sm overflow-hidden">
+          <div class="bg-dark text-white px-3 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="fw-semibold">{{ item.product.name }}</span>
+              <span class="badge text-bg-secondary">{{ item.product.styleCode }}</span>
+              @if (item.product.colour) {
+                <span class="badge text-bg-light text-dark">{{ item.product.colour }}</span>
+              }
+              @if (item.product.attrs['Brick']) {
+                <span class="badge text-bg-primary">{{ item.product.attrs['Brick'] }}</span>
+              }
+              @if (item.product.attrs['Neck']) {
+                <span class="badge text-bg-secondary">{{ item.product.attrs['Neck'] }}</span>
+              }
+              @if (item.product.attrs['Sleeve']) {
+                <span class="badge text-bg-secondary">{{ item.product.attrs['Sleeve'] }}</span>
+              }
+            </div>
+
+            <div class="fw-semibold small">
+              MRP: {{ item.product.currency === 'INR' ? '₹' : item.product.currency + ' ' }}{{ item.product.mrp | number:'1.2-2' }}
+            </div>
+          </div>
+
+          <div class="p-3">
+            <div class="d-flex flex-wrap align-items-end gap-3">
+              <div>
+                <label class="form-label small fw-semibold text-muted mb-1 d-block">GRADE</label>
+                <select
+                  class="form-select form-select-sm fw-semibold"
+                  style="width: 86px;"
+                  [class.border-warning]="!item.grade"
+                  [class.bg-warning-subtle]="!item.grade"
+                  [ngModel]="item.grade"
+                  (ngModelChange)="store.updateItemGrade(item.product.styleCode, $event)"
+                >
+                  <option value="">Select</option>
+                  @for (g of grades; track g) {
+                    <option [value]="g">{{ g }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="d-flex flex-wrap align-items-end gap-2">
+                @for (size of item.product.sizes; track size) {
+                  <div style="width: 64px;">
+                    <label class="form-label small fw-semibold text-muted text-center mb-1 d-block">
+                      {{ size }}
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      class="form-control form-control-sm text-center fw-semibold bg-light"
+                      [ngModel]="item.qty[size]"
+                      (ngModelChange)="store.updateItemQty(item.product.styleCode, size, $event)"
+                    />
+                  </div>
+                }
+              </div>
+
+              <div class="fw-bold text-muted pb-1">×</div>
+
+              <div style="width: 64px;">
+                <label class="form-label small fw-semibold text-muted text-center mb-1 d-block">
+                  SETS
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  class="form-control form-control-sm text-center fw-semibold bg-light"
+                  [ngModel]="item.sets"
+                  (ngModelChange)="store.updateItemSets(item.product.styleCode, $event)"
+                />
+              </div>
+
+              <div class="fw-bold text-muted pb-1">=</div>
+
+              <div class="pb-1 me-auto">
+                <div class="small text-muted lh-1 mb-1">TOTAL</div>
+                <div class="fs-5 fw-bold text-dark lh-1">{{ store.getItemTotal(item) }}</div>
+              </div>
+
+              <button
+                mat-icon-button
+                color="warn"
+                type="button"
+                aria-label="Remove item"
+                (click)="store.removeFromCart(item.product.styleCode)"
+              >
+                <mat-icon>delete_outline</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="card border p-3">
+        <h6 class="fw-bold border-bottom pb-2 mb-3">Summary</h6>
+
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted">Total Styles / Colorways</span>
+          <strong>{{ store.cartCount() }}</strong>
+        </div>
+
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted">Total Quantity</span>
+          <strong>{{ store.cartTotalQuantity() }}</strong>
+        </div>
+
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted">Total MRP Value</span>
+          <strong>₹{{ store.cartTotalAmount() | number:'1.2-2' }}</strong>
+        </div>
+
+        <div class="py-3 border-bottom">
+          <div class="small text-muted mb-2">Grade Distribution</div>
+          <div class="d-flex flex-wrap gap-2">
+            @for (g of grades; track g) {
+              <span class="badge text-bg-light border text-dark px-2 py-1">
+                Grade {{ g }}: <strong>{{ store.gradeCounts()[g] }}</strong>
+              </span>
+            }
+          </div>
+
+          @if (store.unassignedGradeCount() > 0) {
+            <div class="alert alert-warning py-2 px-2 mt-2 mb-0 small">
+              {{ store.unassignedGradeCount() }} item(s) still need a Grade before setting ratios.
+            </div>
+          }
+        </div>
+
+        <div class="d-grid mt-3">
+          <button mat-flat-button color="warn" type="button" (click)="openRatioDialog()">
+            <mat-icon>tune</mat-icon>
+            Set Grade-Wise Ratio
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
